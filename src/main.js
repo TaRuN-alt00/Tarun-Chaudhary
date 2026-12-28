@@ -6,10 +6,10 @@ import { createBurn } from './scenes/burn.js';
 import { createWall } from './scenes/wall.js';
 import { createLineup } from './scenes/lineup.js';
 import { createChess } from './scenes/chess.js';
-import { createSound } from './scenes/sound.js';
 import { createEnvelope } from './scenes/envelope.js';
 import { setupLamp } from './scenes/lamp.js';
 import { setupNote } from './note.js';
+import { sound } from './listen.js';
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -120,40 +120,7 @@ for (const link of $$('.bar-nav a')) {
   }, { rootMargin: '-50% 0px -50%' }).observe($(link.hash));
 }
 
-// ---------------------------------------------------------------------------
-// Sound, on until it is turned off
-// ---------------------------------------------------------------------------
-const sound = createSound();
-const soundButton = $('#sound');
-const memory = {
-  get off() { try { return localStorage.getItem('sound') === 'off'; } catch { return false; } },
-  set off(value) { try { localStorage.setItem('sound', value ? 'off' : 'on'); } catch { /* private windows may refuse */ } },
-};
-if ('AudioContext' in window) {
-  soundButton.hidden = false;
-  const show = () => soundButton.setAttribute('aria-pressed', String(sound.on));
-  // Without a click, a tap or a key no browser lets a page be heard. The first one, wherever it lands, starts the sound.
-  const signs = ['pointerdown', 'pointerup', 'touchend', 'keydown'];
-  const wake = async (event) => {
-    if (event && soundButton.contains(event.target)) return;
-    if (!await sound.play()) return;
-    rest();
-    show();
-  };
-  const rest = () => { for (const sign of signs) removeEventListener(sign, wake, true); };
-  soundButton.addEventListener('click', async () => {
-    rest();
-    memory.off = sound.on;
-    if (sound.on) sound.stop();
-    else await sound.play();
-    show();
-  });
-  if (!memory.off) {
-    for (const sign of signs) addEventListener(sign, wake, { capture: true, passive: true });
-    wake();
-  }
-  scenes.add(sound);
-}
+scenes.add(sound);
 
 // He notices when you leave.
 const title = document.title;

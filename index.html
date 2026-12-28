@@ -40,7 +40,6 @@ html { background: #0b0a09; }
 .opening b { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: .2em; font: 400 min(27vw, 62vh)/.9 'Case Opening', Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; white-space: nowrap; color: #a3977f; -webkit-mask: radial-gradient(circle 30vmax at var(--tx) var(--ty), #000 0, #0009 45%, #0003 100%); mask: radial-gradient(circle 30vmax at var(--tx) var(--ty), #000 0, #0009 45%, #0003 100%); animation: torch 1.7s ease-in-out infinite alternate; }
 .opening p { position: absolute; left: 4vw; bottom: 26px; margin: 0; font: 17px/1.4 'Courier New', monospace; text-shadow: 0 0 8px #000, 0 0 2px #000; animation: speak 1ms .35s both; }
 .opening p + p { bottom: 50px; font: 400 clamp(64px, 11vw, 150px)/1 'Case Opening', Impact, 'Arial Narrow', sans-serif; }
-.opening i { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #b3121d; transform: scaleX(0); transform-origin: 0 0; transition: transform .2s; }
 /* The percentage only shows when the film keeps us waiting. The film starts behind the question, says it once more and fast, who, is, he, and then has the screen to itself. */
 .opening.is-rolling video { opacity: 1; }
 .opening.is-rolling b { -webkit-mask: none; mask: none; color: #e2d9c6; text-shadow: 0 0 .12em #0b0a0966; animation: hush 1ms .57s both; }
@@ -48,7 +47,7 @@ html { background: #0b0a09; }
 .opening.is-rolling p { display: none; }
 /* The black the film ends in opens as a hole over his eye. */
 .opening.is-over { pointer-events: none; -webkit-mask: radial-gradient(circle at var(--x) var(--y), #0000 var(--hole), #000 calc(var(--hole) + 3px)); mask: radial-gradient(circle at var(--x) var(--y), #0000 var(--hole), #000 calc(var(--hole) + 3px)); }
-.opening.is-over :is(b, p, i) { display: none; }
+.opening.is-over :is(b, p) { display: none; }
 @keyframes torch { from { --tx: 6%; --ty: 58%; } 45% { --tx: 52%; --ty: 42%; } to { --tx: 94%; --ty: 54%; } }
 @keyframes speak { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hush { from { opacity: 1; } to { opacity: 0; } }
@@ -56,13 +55,12 @@ html { background: #0b0a09; }
 <script type="module" src="./src/entry.js"></script>
 </head>
 <body>
-<!-- The opening: a loading screen and a fast film cut from real footage. No sound. -->
+<!-- The opening: a loading screen and a fast film cut from real footage. The film itself is silent, the music is in src/listen.js. -->
 <div class="opening" id="opening">
   <video muted playsinline disablepictureinpicture tabindex="-1" aria-hidden="true"></video>
   <b aria-hidden="true"><span>Who</span><span style="--at: .12s">is</span><span style="--at: .24s">he?</span></b>
   <p>Opening the file</p>
   <p aria-hidden="true">0%</p>
-  <i aria-hidden="true"></i>
 </div>
 <script>
 // It runs from here and needs nothing else, so the page opens even when the rest of the code is still on its way.
@@ -73,10 +71,7 @@ window.opening = ((root, screen) => {
   const LEAST = 1500;
   const FILM = 3500;
   const HOLE = 340;
-  /** The part of the red line that stands for the download. The film draws the rest. */
-  const SHARE = 0.25;
   const count = screen.querySelector('p + p');
-  const bar = screen.querySelector('i');
   const film = screen.querySelector('video');
   const { downlink = 10, effectiveType = '4g', saveData } = navigator.connection ?? {};
   const light = saveData || downlink < 3 || effectiveType !== '4g' ? '-light' : '';
@@ -112,14 +107,12 @@ window.opening = ((root, screen) => {
       const { signal } = stop;
       const start = performance.now();
       let done = 0;
-      let drawing;
       const tick = setInterval(() => {
         const now = performance.now();
         // In a tab nobody is looking at it waits, and it starts for those who come.
         if (document.hidden) until = now + PATIENCE;
         if (!screen.classList.contains('is-rolling')) {
           count.textContent = `${Math.round(done * 100)}%`;
-          bar.style.transform = `scaleX(${done * SHARE})`;
           if (now - start > LEAST) begun();
           // A line this slow cannot bring both in time. The page matters more.
           if (now - start > PATIENCE / 2 && done < 0.4) settle();
@@ -134,7 +127,6 @@ window.opening = ((root, screen) => {
         settle();
         clearInterval(tick);
         film.pause();
-        drawing?.cancel();
         resolve();
       }
       function giveUp() {
@@ -146,7 +138,6 @@ window.opening = ((root, screen) => {
         film.play().then(() => {
           if (signal.aborted) return;
           until = performance.now() + FILM + 800;
-          drawing = bar.animate([{ transform: `scaleX(${SHARE})` }, { transform: 'scaleX(1)' }], { duration: FILM, fill: 'forwards' });
           screen.classList.add('is-rolling');
           // One frame later it is on the screen.
           requestAnimationFrame(() => requestAnimationFrame(begun));
@@ -159,7 +150,6 @@ window.opening = ((root, screen) => {
       film.addEventListener('canplaythrough', roll, { signal, once: true });
       document.addEventListener('visibilitychange', () => {
         film.pause();
-        drawing?.cancel();
         screen.classList.remove('is-rolling');
         if (document.hidden || !film.duration) return;
         film.currentTime = 0;

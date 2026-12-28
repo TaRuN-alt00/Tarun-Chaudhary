@@ -1,12 +1,20 @@
 /**
- * Sound. It is on from the start, and soft. Browsers keep a page silent until the visitor has clicked, tapped or
- * pressed a key, so the music is only downloaded once it can be heard. It is one file, and its speed follows the
- * page: slow where the visitor stands still, faster the closer they get and the faster they scroll. Everything
+ * Sound. It is on from the start, and soft. Most browsers keep a page silent until the visitor has clicked, tapped or
+ * pressed a key, so the music is only downloaded once it can be heard. It is one file, whose first seconds are fetched
+ * on their own, so that it is there while the page is still loading. Its speed follows the page: slow where the visitor stands still, faster the closer they get and the faster they scroll. Everything
  * else is made on the spot with oscillators and noise. It all goes quiet when the tab is hidden.
  */
 // Any track works here. Silence at its ends is cut and the end is folded into the beginning, so it loops.
 const THEME = './audio/theme.mp3';
 const FOLD = 2;
+/** The first bytes of the track, about eleven seconds. They play until the rest is here. */
+const PRELUDE = 160000;
+/** The track opens very quietly. The first time it is joined this many seconds in, so it can be heard at once. */
+const JOIN = 2.5;
+/** How long the one takes to hand over to the other, in seconds */
+const BLEND = 0.4;
+/** How loud the music is among the other sounds */
+const MUSIC = 0.62;
 /** How loud everything together is, from 0 to 1 */
 const VOLUME = 0.3;
 
@@ -43,10 +51,9 @@ export function createSound() {
     layers.dark.connect(layers.music).connect(master);
   }
 
-  /** Cuts the silence off both ends and crossfades the last two seconds into the first two. */
-  function makeLoop(track) {
-    const rate = track.sampleRate;
-    const step = Math.round(rate * 0.05);
+  /** Where the silence at the beginning of a track ends, and where the one at its end begins, in samples */
+  function edges(track) {
+    const step = Math.round(track.sampleRate * 0.05);
     const first = track.getChannelData(0);
     const loud = (at) => {
       for (let i = at; i < at + step && i < first.length; i += 7) if (Math.abs(first[i]) > 0.004) return true;
@@ -56,6 +63,13 @@ export function createSound() {
     let to = first.length;
     while (from < to - step && !loud(from)) from += step;
     while (to > from + step && !loud(to - step)) to -= step;
+    return [from, to];
+  }
+
+  /** Cuts the silence off both ends and crossfades the last two seconds into the first two. */
+  function makeLoop(track) {
+    const rate = track.sampleRate;
+    const [from, to] = edges(track);
     const fold = Math.min(Math.round(FOLD * rate), Math.floor((to - from) / 4));
     const length = to - from - fold;
     const loop = context.createBuffer(track.numberOfChannels, length, rate);
@@ -71,15 +85,64 @@ export function createSound() {
     return loop;
   }
 
+  async function fetchTrack(options) {
+    const response = await fetch(THEME, { priority: 'low', ...options });
+    if (!response.ok) throw new Error(`The music answered ${response.status}`);
+    return { status: response.status, track: await context.decodeAudioData(await response.arrayBuffer()) };
+  }
+  function run(buffer, offset, loop) {
+    const source = context.createBufferSource();
+    const level = context.createGain();
+    source.buffer = buffer;
+    source.loop = loop;
+    source.connect(level).connect(layers.dark);
+    source.start(0, offset);
+    // While the loading screen is up nobody calls render(), so the music is turned up here.
+    if (!layers.heard) layers.music.gain.setTargetAtTime(MUSIC, context.currentTime, 0.1);
+    layers.heard = true;
+    return { source, fade: level.gain };
+  }
+
+  /** Plays the first seconds. Returns how to leave them, or nothing when they cannot be had on their own. */
+  async function playPrelude() {
+    const { status, track } = await fetchTrack({ headers: { Range: `bytes=0-${PRELUDE - 1}` } });
+    if (status !== 206) return { track };
+    const from = edges(track)[0] / track.sampleRate + JOIN;
+    const length = track.duration - from;
+    const start = context.currentTime;
+    const { source, fade } = run(track, from, false);
+    // On a very slow line it runs out before the rest has come.
+    fade.setValueAtTime(1, start + length - 1);
+    fade.linearRampToValueAtTime(0, start + length);
+    return {
+      /** Fades out and says how far into the track it has come, in seconds. */
+      leave(time) {
+        const now = context.currentTime;
+        if (now < start + length - 1) {
+          fade.cancelScheduledValues(now);
+          fade.setValueAtTime(1, now);
+          fade.linearRampToValueAtTime(0, now + time);
+          source.stop(now + time);
+        }
+        return JOIN + Math.min(now - start, length);
+      },
+    };
+  }
+
   async function playTheme() {
     try {
-      const response = await fetch(THEME);
-      if (!response.ok) throw new Error(`The music answered ${response.status}`);
-      const source = context.createBufferSource();
-      source.buffer = makeLoop(await context.decodeAudioData(await response.arrayBuffer()));
-      source.loop = true;
-      source.connect(layers.dark);
-      source.start();
+      const prelude = await playPrelude().catch(() => null);
+      let track = prelude?.track;
+      if (!track) {
+        // The film goes first.
+        await window.opening.fetched;
+        track = (await fetchTrack()).track;
+      }
+      const loop = makeLoop(track);
+      // It goes on at the very point the first seconds have reached.
+      const { source, fade } = run(loop, (prelude?.leave?.(BLEND) ?? JOIN) % loop.duration, true);
+      fade.setValueAtTime(0, context.currentTime);
+      fade.linearRampToValueAtTime(1, context.currentTime + BLEND);
       layers.speed = source.playbackRate;
     } catch (error) {
       console.warn('The music could not be loaded. The effects still play.', error);
@@ -181,7 +244,7 @@ export function createSound() {
         on = true;
         if (!playing) playTheme();
         playing = true;
-        fade(VOLUME, 0.9);
+        fade(VOLUME, 0.3);
       }
       return true;
     },
@@ -194,7 +257,7 @@ export function createSound() {
       if (!on || document.hidden) return;
       const now = context.currentTime;
       layers.dark.frequency.setTargetAtTime(2600 + mood.dread * 9000, now, 0.5);
-      layers.music.gain.setTargetAtTime(layers.speed ? 0.62 + mood.dread * 0.2 : 0, now, 0.8);
+      layers.music.gain.setTargetAtTime(layers.heard ? MUSIC + mood.dread * 0.2 : 0, now, 0.8);
       // A few percent either way is a different tension. More than that would sound like a broken tape.
       layers.speed?.setTargetAtTime(Math.min(1.12, Math.max(0.88, mood.pace + mood.rush * 0.06)), now, 0.7);
       mood.rush *= 0.97;

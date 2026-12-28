@@ -1,7 +1,8 @@
 /**
- * The first file. The film goes first on the line, and the rest of the page is fetched while it plays.
+ * The first file. The film and the music go first on the line, and the rest of the page is fetched while they play.
  */
 import './styles/main.css';
+import './listen.js';
 
 const root = document.documentElement;
 await window.opening.fetched;
