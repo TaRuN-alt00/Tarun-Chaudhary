@@ -535,7 +535,7 @@ setupNote(sheet, {
   onKey: () => sound.cue('key'),
   onSend: () => envelope.lay(),
   onSent: (letter) => envelope.seal(letter, (name) => sound.cue(name)),
-  onAgain: () => envelope.reset(),
+  onAgain: () => envelope.take(),
 });
 
 setupLamp({

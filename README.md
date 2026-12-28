@@ -72,7 +72,7 @@ The watch and the five scenes are 3D models made for this page. They were photog
 - **The chess set and the great door** are scans from [Poly Haven](https://polyhaven.com/license) (`chess_set`, `large_castle_door`), CC0.
 - **The man on the front page** (`public/figure`) is Tarun's own photo, cut out and printed in black and white. The hat was modelled for this page.
 - **The drone** in the line-up was modelled for this page.
-- **The envelope** (`public/envelope`) comes from a picture Tarun supplied. It was taken apart into its inside, flap, front, string and wax, so that a note can really go into it. The brass stamp was modelled for this page.
+- **The envelope** (`public/envelope`) comes from a picture Tarun supplied. The picture was laid flat, the two corners it cut off were completed from its own paper, and it was taken apart into its inside, flap, front, string and wax, so that a note can really go into it. The brass stamp was modelled for this page.
 
 ## Speed
 

@@ -573,11 +573,14 @@ window.opening = ((root, screen) => {
     <button class="action" type="submit">Slide it under his door</button>
     <!-- Once it is sent, the note goes into his envelope and is sealed there. src/scenes/envelope.js adds the moving parts. -->
     <div class="envelope" aria-hidden="true"><div class="scene">
-      <img class="closed" src="./envelope/closed.webp" width="832" height="1248" alt="" loading="lazy" decoding="async">
-      <img class="seal" src="./envelope/seal.webp" width="232" height="232" alt="" loading="lazy" decoding="async">
+      <div class="ground"></div>
+      <img class="closed" src="./envelope/closed.webp" width="1060" height="864" alt="" loading="lazy" decoding="async">
+      <img class="seal" src="./envelope/seal.webp" width="260" height="260" alt="" loading="lazy" decoding="async">
     </div></div>
-    <p class="statement-status" role="status" aria-live="polite"></p>
-    <button class="again" type="button">Write another note</button>
+    <div class="outcome">
+      <p class="statement-status" role="status" aria-live="polite"></p>
+      <button class="again" type="button">Write another note</button>
+    </div>
   </form>
 </section>
 </main>
