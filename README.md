@@ -1,5 +1,7 @@
 # Tarun Chaudhary, case file
 
+**Live: [tarun-chaudhary.netlify.app](https://tarun-chaudhary.netlify.app)**
+
 A portfolio staged as an unsolved case. Vite, vanilla JavaScript, GSAP with ScrollTrigger, Lenis and WebGL shaders written for this page.
 
 ## Run it
@@ -14,7 +16,7 @@ npm run dev      # http://localhost:5173, updates while you edit
 npm run build    # writes dist/
 ```
 
-`netlify.toml` is included. Connect the repository to Netlify, or drag `dist/` onto app.netlify.com/drop.
+Netlify builds the site from `main`, so every push goes live by itself. The settings are in `netlify.toml`.
 
 ### Being found on Google
 
