@@ -1,0 +1,202 @@
+/**
+ * Sound. The music is one file, and it is only downloaded once the visitor turns the sound on. Its speed
+ * follows the page: slow where the visitor stands still, faster the closer they get and the faster they
+ * scroll. Everything else is made on the spot with oscillators and noise. It all goes quiet when the tab
+ * is hidden.
+ */
+// Any track works here. Silence at its ends is cut and the end is folded into the beginning, so it loops.
+const THEME = './audio/theme.mp3';
+const FOLD = 2;
+
+export function createSound() {
+  let context;
+  let master;
+  let noise;
+  let on = false;
+  let nextTick = 0;
+  let nextBeat = 0;
+  const mood = { tick: 0, beat: 0, dread: 0, pace: 1, rush: 0 };
+  const layers = {};
+
+  function start() {
+    context = new AudioContext();
+    master = context.createGain();
+    master.gain.value = 0;
+    const limiter = context.createDynamicsCompressor();
+    master.connect(limiter).connect(context.destination);
+
+    const length = context.sampleRate * 2;
+    noise = context.createBuffer(1, length, context.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+
+    // The music sits behind a filter that opens as the case gets worse.
+    layers.dark = context.createBiquadFilter();
+    layers.dark.type = 'lowpass';
+    layers.dark.frequency.value = 2600;
+    layers.dark.Q.value = 0.4;
+    layers.music = context.createGain();
+    layers.music.gain.value = 0;
+    layers.dark.connect(layers.music).connect(master);
+    playTheme();
+  }
+
+  /** Cuts the silence off both ends and crossfades the last two seconds into the first two. */
+  function makeLoop(track) {
+    const rate = track.sampleRate;
+    const step = Math.round(rate * 0.05);
+    const first = track.getChannelData(0);
+    const loud = (at) => {
+      for (let i = at; i < at + step && i < first.length; i += 7) if (Math.abs(first[i]) > 0.004) return true;
+      return false;
+    };
+    let from = 0;
+    let to = first.length;
+    while (from < to - step && !loud(from)) from += step;
+    while (to > from + step && !loud(to - step)) to -= step;
+    const fold = Math.min(Math.round(FOLD * rate), Math.floor((to - from) / 4));
+    const length = to - from - fold;
+    const loop = context.createBuffer(track.numberOfChannels, length, rate);
+    for (let c = 0; c < track.numberOfChannels; c += 1) {
+      const source = track.getChannelData(c);
+      const target = loop.getChannelData(c);
+      target.set(source.subarray(from, from + length));
+      for (let i = 0; i < fold; i += 1) {
+        const mix = i / fold;
+        target[i] = source[from + i] * mix + source[from + length + i] * (1 - mix);
+      }
+    }
+    return loop;
+  }
+
+  async function playTheme() {
+    try {
+      const response = await fetch(THEME);
+      if (!response.ok) throw new Error(`The music answered ${response.status}`);
+      const source = context.createBufferSource();
+      source.buffer = makeLoop(await context.decodeAudioData(await response.arrayBuffer()));
+      source.loop = true;
+      source.connect(layers.dark);
+      source.start();
+      layers.speed = source.playbackRate;
+    } catch (error) {
+      console.warn('The music could not be loaded. The effects still play.', error);
+    }
+  }
+
+  function hit({ at = context.currentTime, frequency = 100, to = frequency, type = 'sine', gain = 0.3, attack = 0.002, decay = 0.2 }) {
+    const voice = context.createOscillator();
+    const level = context.createGain();
+    voice.type = type;
+    voice.frequency.setValueAtTime(frequency, at);
+    voice.frequency.exponentialRampToValueAtTime(to, at + decay);
+    level.gain.setValueAtTime(0.0001, at);
+    level.gain.exponentialRampToValueAtTime(gain, at + attack);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
+    voice.connect(level).connect(master);
+    voice.start(at);
+    voice.stop(at + attack + decay + 0.05);
+  }
+  function hiss({ at = context.currentTime, frequency = 3000, q = 1, gain = 0.2, decay = 0.08, type = 'bandpass' }) {
+    const source = context.createBufferSource();
+    source.buffer = noise;
+    const filter = context.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = frequency;
+    filter.Q.value = q;
+    const level = context.createGain();
+    level.gain.setValueAtTime(gain, at);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+    source.connect(filter).connect(level).connect(master);
+    source.start(at, Math.random());
+    source.stop(at + decay + 0.05);
+  }
+
+  const cues = {
+    pluck(step = 0) {
+      const root = [146.8, 138.6, 155.6, 130.8, 123.5][step % 5];
+      hit({ frequency: root, type: 'triangle', gain: 0.22, decay: 1.1 });
+      hit({ frequency: root * 2.01, type: 'sine', gain: 0.07, decay: 0.7 });
+      hiss({ frequency: 1800, gain: 0.05, decay: 0.03 });
+    },
+    flash() {
+      hiss({ frequency: 2200, q: 0.5, gain: 0.34, decay: 0.16 });
+      hit({ frequency: 90, to: 45, gain: 0.3, decay: 0.2 });
+      hit({ at: context.currentTime + 0.12, frequency: 2400, to: 7800, gain: 0.012, attack: 0.5, decay: 1.2 });
+    },
+    burn(heat) { hiss({ frequency: 1400 + Math.random() * 4200, q: 4, gain: 0.05 + heat * 0.12, decay: 0.02 + Math.random() * 0.05 }); },
+    open() {
+      hit({ frequency: 1900, type: 'square', gain: 0.03, decay: 0.03 });
+      hit({ frequency: 392, to: 388, gain: 0.07, decay: 1.8 });
+      hit({ frequency: 1174, to: 1170, gain: 0.025, decay: 1.4 });
+    },
+    stamp() {
+      hit({ frequency: 120, to: 38, gain: 0.8, decay: 0.32 });
+      hiss({ frequency: 600, q: 0.6, gain: 0.35, decay: 0.09 });
+    },
+    /** Torn paper slapped onto stone */
+    paper() {
+      hiss({ frequency: 2600, q: 0.6, gain: 0.3, decay: 0.07 });
+      hiss({ at: context.currentTime + 0.03, frequency: 900, q: 0.8, gain: 0.22, decay: 0.09 });
+      hit({ frequency: 150, to: 70, gain: 0.25, decay: 0.09 });
+    },
+    /** A weighted piece set down on a wooden board */
+    piece() {
+      hit({ frequency: 310, to: 170, type: 'triangle', gain: 0.4, decay: 0.07 });
+      hit({ frequency: 96, to: 60, gain: 0.45, decay: 0.16 });
+      hiss({ frequency: 1500, q: 1.4, gain: 0.14, decay: 0.03 });
+    },
+    blackout() {
+      hiss({ at: context.currentTime + 0.5, frequency: 3400, q: 3, gain: 0.16, decay: 0.05 });
+      hiss({ at: context.currentTime + 0.7, frequency: 1500, gain: 0.2, decay: 0.04 });
+      hit({ at: context.currentTime + 0.72, frequency: 74, to: 30, gain: 0.6, decay: 1.1 });
+    },
+    /** One key of a typewriter */
+    key() {
+      hiss({ frequency: 2300 + Math.random() * 1200, q: 2, gain: 0.12, decay: 0.022 });
+      hit({ frequency: 210 + Math.random() * 60, to: 110, type: 'triangle', gain: 0.07, decay: 0.03 });
+    },
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (!context || !on) return;
+    if (document.hidden) context.suspend();
+    else context.resume();
+  });
+
+  return {
+    mood,
+    get on() { return on; },
+    async toggle() {
+      if (!context) start();
+      await context.resume();
+      on = !on;
+      master.gain.cancelScheduledValues(context.currentTime);
+      master.gain.setTargetAtTime(on ? 0.75 : 0, context.currentTime, on ? 0.6 : 0.12);
+      nextTick = 0;
+      nextBeat = 0;
+      return on;
+    },
+    cue(name, value) { if (on && !document.hidden) cues[name](value); },
+    render() {
+      if (!on || document.hidden) return;
+      const now = context.currentTime;
+      layers.dark.frequency.setTargetAtTime(2600 + mood.dread * 9000, now, 0.5);
+      layers.music.gain.setTargetAtTime(layers.speed ? 0.62 + mood.dread * 0.2 : 0, now, 0.8);
+      // A few percent either way is a different tension. More than that would sound like a broken tape.
+      layers.speed?.setTargetAtTime(Math.min(1.12, Math.max(0.88, mood.pace + mood.rush * 0.06)), now, 0.7);
+      mood.rush *= 0.97;
+      if (mood.tick > 0.02 && now >= nextTick) {
+        this.tock = !this.tock;
+        hiss({ frequency: this.tock ? 3900 : 3200, q: 9, gain: 0.30 * mood.tick, decay: 0.022 });
+        hit({ frequency: this.tock ? 2100 : 1750, gain: 0.03 * mood.tick, decay: 0.03 });
+        nextTick = now + 0.5;
+      }
+      if (mood.beat > 0.02 && now >= nextBeat) {
+        hit({ frequency: 62, to: 36, gain: 0.55 * mood.beat, decay: 0.16 });
+        hit({ at: now + 0.21, frequency: 54, to: 32, gain: 0.4 * mood.beat, decay: 0.18 });
+        nextBeat = now + 1.15 - 0.55 * mood.beat;
+      }
+    },
+  };
+}

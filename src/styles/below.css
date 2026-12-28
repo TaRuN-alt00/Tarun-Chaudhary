@@ -1,0 +1,5 @@
+/* Letters that the first screen can do without. main.js asks for them last. */
+@font-face { font-family: 'Courier Prime'; font-weight: 700; src: url('@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Special Elite'; src: url('@fontsource/special-elite/files/special-elite-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Cormorant'; src: url('@fontsource/cormorant/files/cormorant-latin-500-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Reenie Beanie'; src: url('@fontsource/reenie-beanie/files/reenie-beanie-latin-400-normal.woff2') format('woff2'); font-display: swap; }
