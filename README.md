@@ -41,8 +41,8 @@ All text is in `index.html`.
 - **Timeline dates**: find `<!-- 4. The timeline.` Each moment is one `<li>`, and the first line in it is its date. The small pictures inside the watch follow the same order, so if you add or move a moment, `public/watch/*/scenes.webp` (four across, two down) has to change with it.
 - **A project**: each one is an `<article class="exhibit">`. `data-x`, `data-y` and `data-r` place its photograph on the wall, which is 4800 by 3046 units.
 - **A recording**: replace `public/evidence/<name>.mp4` (800 by 500, no sound) and its first frame, `<name>.webp`.
-- **Music**: put your own MP3 at `public/audio/theme.mp3`. Any length works, because the page cuts the silence and joins the end to the beginning. Use only a track you have the right to put on a website. Its speed in each part of the page is set in `src/main.js`, at "The music's speed in each room".
-- **Tools**: find `<!-- 5. The tools`. There are five stops, one for each chess piece, and the camera in `public/chess` stops five times, so keep the number at five.
+- **Music**: put your own MP3 at `public/audio/theme.mp3`. Any length works, because the page cuts the silence and joins the end to the beginning. Use only a track you have the right to put on a website. Its speed in each part of the page is set in `src/main.js`, at "The music's speed in each room", and how loud everything is by `VOLUME` in `src/scenes/sound.js`. Browsers keep a page silent until the first click, tap or key, so the sound starts there.
+- **Tools**: find `<!-- 5. The tools`. There are five stops, one for each chess piece, and the camera in `public/chess` stops five times, so keep the number at five. `near.webp` holds the depth of each picture and belongs to exactly these 69.
 - **The opening**: the question "Who is he?", said fast over the first half second of a film of 3.5 seconds without sound, on every visit. The film goes first on the line and the page is fetched while it plays. If it has not come after five seconds (`PATIENCE`), the page opens without it. The films are in `public/opening`: `wide` for laptops and `tall` for phones, each with a `-light` version for slow connections and an `.av1` version for browsers that can play it. Everything about it is in the `opening` block of `index.html`. The words follow the first cuts through `--at`. The link in the footer plays it again.
 - **Fingerprints**: the five hidden facts are at the top of `src/scenes/lamp.js`.
 
@@ -57,9 +57,9 @@ All text is in `index.html`.
 | `src/scenes/burn.js` | The burning photograph |
 | `src/scenes/wall.js` | The evidence wall: camera, strings, recordings |
 | `src/scenes/watch.js` | The pocket watch, loaded only when the visitor gets near it |
-| `src/scenes/chess.js` | The walk along the chess board, one picture per step of scroll |
+| `src/scenes/chess.js` | The walk along the chess board. Works out the pictures between the stored ones, so it glides |
 | `src/scenes/lineup.js` | The five identities and the light that moves over them |
-| `src/scenes/sound.js` | The music and every effect, off until the visitor turns them on |
+| `src/scenes/sound.js` | The music and every effect. On until the visitor turns them off, and that choice is remembered |
 | `src/note.js` | The note form |
 | `src/scenes/lamp.js` | The UV lamp and fingerprints |
 

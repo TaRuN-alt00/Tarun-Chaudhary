@@ -145,8 +145,9 @@ const mod = (a, b) => ((a % b) + b) % b;
  * @param {{still?: boolean, leadIn: number, count: number, small: boolean}} options
  */
 export async function createWatch(canvas, { still = false, leadIn, count, small }) {
-  const quad = createQuad(canvas, FRAGMENT, { alpha: false });
+  const quad = createQuad(canvas, FRAGMENT, { alpha: false, patient: true });
   if (!quad) return null;
+  await quad.settled();
   const folder = `./watch/${small ? 'small' : 'large'}`;
   const plates = [0, 0, 0, 0, 0, 0];
   let dirty = true;

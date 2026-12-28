@@ -1,18 +1,21 @@
 /**
- * Sound. The music is one file, and it is only downloaded once the visitor turns the sound on. Its speed
- * follows the page: slow where the visitor stands still, faster the closer they get and the faster they
- * scroll. Everything else is made on the spot with oscillators and noise. It all goes quiet when the tab
- * is hidden.
+ * Sound. It is on from the start, and soft. Browsers keep a page silent until the visitor has clicked, tapped or
+ * pressed a key, so the music is only downloaded once it can be heard. It is one file, and its speed follows the
+ * page: slow where the visitor stands still, faster the closer they get and the faster they scroll. Everything
+ * else is made on the spot with oscillators and noise. It all goes quiet when the tab is hidden.
  */
 // Any track works here. Silence at its ends is cut and the end is folded into the beginning, so it loops.
 const THEME = './audio/theme.mp3';
 const FOLD = 2;
+/** How loud everything together is, from 0 to 1 */
+const VOLUME = 0.3;
 
 export function createSound() {
   let context;
   let master;
   let noise;
   let on = false;
+  let playing = false;
   let nextTick = 0;
   let nextBeat = 0;
   const mood = { tick: 0, beat: 0, dread: 0, pace: 1, rush: 0 };
@@ -38,7 +41,6 @@ export function createSound() {
     layers.music = context.createGain();
     layers.music.gain.value = 0;
     layers.dark.connect(layers.music).connect(master);
-    playTheme();
   }
 
   /** Cuts the silence off both ends and crossfades the last two seconds into the first two. */
@@ -146,17 +148,19 @@ export function createSound() {
       hit({ frequency: 96, to: 60, gain: 0.45, decay: 0.16 });
       hiss({ frequency: 1500, q: 1.4, gain: 0.14, decay: 0.03 });
     },
-    blackout() {
-      hiss({ at: context.currentTime + 0.5, frequency: 3400, q: 3, gain: 0.16, decay: 0.05 });
-      hiss({ at: context.currentTime + 0.7, frequency: 1500, gain: 0.2, decay: 0.04 });
-      hit({ at: context.currentTime + 0.72, frequency: 74, to: 30, gain: 0.6, decay: 1.1 });
-    },
     /** One key of a typewriter */
     key() {
       hiss({ frequency: 2300 + Math.random() * 1200, q: 2, gain: 0.12, decay: 0.022 });
       hit({ frequency: 210 + Math.random() * 60, to: 110, type: 'triangle', gain: 0.07, decay: 0.03 });
     },
   };
+
+  function fade(level, time) {
+    master.gain.cancelScheduledValues(context.currentTime);
+    master.gain.setTargetAtTime(level, context.currentTime, time);
+    nextTick = 0;
+    nextBeat = 0;
+  }
 
   document.addEventListener('visibilitychange', () => {
     if (!context || !on) return;
@@ -167,15 +171,23 @@ export function createSound() {
   return {
     mood,
     get on() { return on; },
-    async toggle() {
+    /** Returns false while the browser still refuses. */
+    async play() {
       if (!context) start();
-      await context.resume();
-      on = !on;
-      master.gain.cancelScheduledValues(context.currentTime);
-      master.gain.setTargetAtTime(on ? 0.75 : 0, context.currentTime, on ? 0.6 : 0.12);
-      nextTick = 0;
-      nextBeat = 0;
-      return on;
+      const patience = new Promise((resolve) => { setTimeout(resolve, 400); });
+      if (context.state !== 'running') await Promise.race([context.resume(), patience]).catch(() => {});
+      if (context.state !== 'running') return false;
+      if (!on) {
+        on = true;
+        if (!playing) playTheme();
+        playing = true;
+        fade(VOLUME, 0.9);
+      }
+      return true;
+    },
+    stop() {
+      on = false;
+      fade(0, 0.12);
     },
     cue(name, value) { if (on && !document.hidden) cues[name](value); },
     render() {

@@ -115,13 +115,37 @@ for (const link of $$('.bar-nav a')) {
 }
 
 // ---------------------------------------------------------------------------
-// Sound, off until asked for
+// Sound, on until it is turned off
 // ---------------------------------------------------------------------------
 const sound = createSound();
 const soundButton = $('#sound');
+const memory = {
+  get off() { try { return localStorage.getItem('sound') === 'off'; } catch { return false; } },
+  set off(value) { try { localStorage.setItem('sound', value ? 'off' : 'on'); } catch { /* private windows may refuse */ } },
+};
 if ('AudioContext' in window) {
   soundButton.hidden = false;
-  soundButton.addEventListener('click', async () => soundButton.setAttribute('aria-pressed', String(await sound.toggle())));
+  const show = () => soundButton.setAttribute('aria-pressed', String(sound.on));
+  // Without a click, a tap or a key no browser lets a page be heard. The first one, wherever it lands, starts the sound.
+  const signs = ['pointerdown', 'pointerup', 'touchend', 'keydown'];
+  const wake = async (event) => {
+    if (event && soundButton.contains(event.target)) return;
+    if (!await sound.play()) return;
+    rest();
+    show();
+  };
+  const rest = () => { for (const sign of signs) removeEventListener(sign, wake, true); };
+  soundButton.addEventListener('click', async () => {
+    rest();
+    memory.off = sound.on;
+    if (sound.on) sound.stop();
+    else await sound.play();
+    show();
+  });
+  if (!memory.off) {
+    for (const sign of signs) addEventListener(sign, wake, { capture: true, passive: true });
+    wake();
+  }
   scenes.add(sound);
 }
 
@@ -286,20 +310,9 @@ if (!calm) {
 if (!calm) {
   const evidence = $('.evidence');
   evidence.classList.add('is-live');
-  // Once, at the fourth exhibit, the torch goes out. When it comes back everything is still there.
-  const torch = $('.torch-out');
-  let failed = false;
-  function blackout() {
-    if (failed) return;
-    failed = true;
-    sound.cue('blackout');
-    gsap.timeline().set(torch, { autoAlpha: 0.9 }, 0.5).set(torch, { autoAlpha: 0.1 }, 0.56).set(torch, { autoAlpha: 1 }, 0.72)
-      .set(torch, { autoAlpha: 0.35 }, 1.9).set(torch, { autoAlpha: 1 }, 1.97).set(torch, { autoAlpha: 0.2 }, 2.4).to(torch, { autoAlpha: 0, duration: 0.5 }, 2.5);
-  }
   const wall = createWall(evidence, {
     onChange({ panels, intro, ending, next, count, narrow: sheet }) {
       if (next >= 0) sound.cue('pluck', next);
-      if (next === 3) blackout();
       const base = sheet ? { yPercent: 0 } : { yPercent: -50 };
       panels.forEach((panel, i) => {
         if (i === next) {
@@ -414,12 +427,15 @@ if (!calm) {
     gsap.fromTo(kits[now], { '--bar': 1 }, { '--bar': 0, duration: 0.55, delay: 0.25, stagger: 0.05, ease: 'power3.inOut', overwrite: true });
   };
   const ease = gsap.parseEase('sine.inOut');
+  /** How long the last piece is looked at, as a share of the way between two pieces */
+  const STAY = 0.4;
   const walk = (progress) => {
-    // Each piece holds the camera for a while, then lets it go on to the next one.
-    const place = Math.min(moves.length - 0.001, progress * moves.length);
-    const stop = Math.floor(place);
-    const rest = 0.42;
-    const step = stop < moves.length - 1 ? ease(Math.max(0, (place - stop - rest) / (1 - rest))) : 0;
+    // Each piece slows the camera down for a while. It never stands still, because a scroll that moves nothing feels stuck.
+    const place = progress * (moves.length - 1 + STAY);
+    const stop = Math.min(moves.length - 1, Math.floor(place));
+    const rest = 0.3;
+    const part = place - stop;
+    const step = stop < moves.length - 1 ? part * 0.35 + ease(Math.max(0, (part - rest) / (1 - rest))) * 0.65 : 0;
     if (board) board.state.at = (stop + step) / (moves.length - 1);
     read(Math.min(moves.length - 1, step > 0.62 ? stop + 1 : stop));
   };

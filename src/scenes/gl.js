@@ -77,6 +77,8 @@ export function createQuad(canvas, fragment, { alpha = true, patient = false } =
       if (!ready && (!parallel || gl.isContextLost() || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR))) init();
       return ready;
     },
+    /** Waits for the shader without holding anything up. */
+    async settled() { while (!quad.ready()) await new Promise((resolve) => { setTimeout(resolve, 30); }); },
     set(name, ...values) { gl[`uniform${values.length}f`](locate(name), ...values); },
     setMatrix(name, values) { gl.uniformMatrix3fv(locate(name), false, values); },
     setArray(name, values, size = 1) { gl[`uniform${size}fv`](locate(name), values); },
@@ -123,11 +125,12 @@ export function createQuad(canvas, fragment, { alpha = true, patient = false } =
   return quad;
 }
 
-/** Load and fully decode an image, so that the upload never stalls a frame on decoding. */
+/**
+ * Load a picture and unpack it away from the page's own thread. An image element would be unpacked a second time
+ * while it is handed to the graphics card, and hold up the scroll for as long as that takes.
+ */
 export async function loadImage(src) {
-  const image = new Image();
-  image.decoding = 'async';
-  image.src = src;
-  await image.decode();
-  return image;
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`${src} answered ${response.status}`);
+  return createImageBitmap(await response.blob(), { premultiplyAlpha: 'none' });
 }

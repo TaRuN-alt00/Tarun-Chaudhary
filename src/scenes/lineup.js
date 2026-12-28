@@ -60,7 +60,7 @@ const GLOWS = {
  * @param {HTMLElement[]} panels in the order of the pictures
  */
 export function createLineup(canvas, panels, { still = false } = {}) {
-  const quad = createQuad(canvas, FRAGMENT, { alpha: true });
+  const quad = createQuad(canvas, FRAGMENT, { alpha: true, patient: true });
   if (!quad) return null;
   const { gl } = quad;
   const items = panels.map((panel) => ({ panel, name: panel.dataset.evidence, glow: panel.dataset.glow, images: null, lamps: null, on: 0, want: 0, flash: 0, x: 0, y: 0 }));
@@ -99,7 +99,7 @@ export function createLineup(canvas, panels, { still = false } = {}) {
     },
     render(time, delta) {
       clock = time;
-      if (!state.visible) return;
+      if (!state.visible || !quad.ready()) return;
       const resized = quad.resize(1.5);
       let moving = resized || dirty;
       for (const item of items) {

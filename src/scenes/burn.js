@@ -1,5 +1,5 @@
 /** The faceless photograph burns away from the middle and uncovers the one beneath it. */
-import { createQuad } from './gl.js';
+import { createQuad, loadImage } from './gl.js';
 
 const FRAGMENT = `
 precision highp float;
@@ -29,26 +29,17 @@ void main(){
 }`;
 
 export function createBurn(canvas, src) {
-  const quad = createQuad(canvas, FRAGMENT);
+  const quad = createQuad(canvas, FRAGMENT, { patient: true });
   if (!quad) return null;
-  const { gl } = quad;
-  const image = new Image();
   const state = { burn: 0, heat: 0, ready: false, visible: false };
 
-  function upload() {
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
-  }
-  image.onload = () => {
-    upload();
+  // The plain photograph below stays in view if this one cannot be loaded.
+  loadImage(src).then(async (image) => {
+    await quad.settled();
+    quad.texture('uPhoto', image);
     state.ready = true;
-    canvas.classList.add('is-live');
-  };
-  image.src = src;
-  quad.onRestore = upload;
+  }).catch(() => {});
+  quad.onRestore = () => { drawn = ''; };
 
   let shown = 0;
   let drawn = '';
@@ -69,6 +60,7 @@ export function createBurn(canvas, src) {
       quad.set('uHeat', state.heat);
       quad.set('uTime', time);
       quad.draw();
+      if (!canvas.matches('.is-live')) canvas.classList.add('is-live');
     },
   };
 }

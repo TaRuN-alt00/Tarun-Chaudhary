@@ -128,7 +128,7 @@ export function createWall(section, { onChange }) {
     width = wall.clientWidth;
     height = wall.clientHeight;
     narrow = window.matchMedia('(max-width: 860px)').matches;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     fit();
@@ -164,17 +164,22 @@ export function createWall(section, { onChange }) {
   }
 
   const MOVE = 0.42; // share of each exhibit's scroll spent travelling
+  const PUSH = 0.06; // and how much closer the camera comes in the rest of it, so that every scroll moves something
+  function resting(i, t) {
+    const cam = close(i);
+    cam.s *= 1 + PUSH * t;
+    return cam;
+  }
   function cameraAt(p) {
     if (p < INTRO_END) return blend(wide(1.5), wide(1.35), p / INTRO_END);
     if (p < FINALE) {
       const at = (p - INTRO_END) / span;
       const i = Math.min(stops.length - 1, Math.floor(at));
       const t = at - i;
-      const target = close(i);
-      if (t < MOVE) return blend(i ? close(i - 1) : wide(1.35), target, t / MOVE, i ? 0.3 : 0);
-      return target;
+      if (t < MOVE) return blend(i ? resting(i - 1, 1) : wide(1.35), close(i), t / MOVE, i ? 0.3 : 0);
+      return resting(i, (t - MOVE) / (1 - MOVE));
     }
-    return blend(close(stops.length - 1), wide(narrow ? 1.0 : 1.02), clamp((p - FINALE) / 0.08));
+    return blend(resting(stops.length - 1, 1), wide(narrow ? 1.0 : 1.02), clamp((p - FINALE) / 0.08));
   }
   const positionOf = (i) => INTRO_END + span * (i + 0.7);
 

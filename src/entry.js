@@ -7,6 +7,8 @@ const root = document.documentElement;
 await window.opening.fetched;
 const held = root.classList.contains('is-fetching');
 root.classList.remove('is-fetching');
-// The browser looked for the section in the address while the page was still away.
-if (held && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+/** The browser looks for the section in the address too early: before the page is there, and before the sections have their full height. */
+const arrive = () => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); };
+if (held) arrive();
 await import('./main.js');
+arrive();
