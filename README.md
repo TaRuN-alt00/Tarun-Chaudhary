@@ -20,7 +20,7 @@ Netlify builds the site from `main`, so every push goes live by itself. The sett
 
 ### Being found on Google
 
-The `findable` plugin in `vite.config.js` writes the canonical address, the share picture (`public/share.jpg`), the facts about the person as structured data, `robots.txt` and `sitemap.xml`. It reads the address of the site from the variable `URL`, which Netlify sets for every build. Google learns about a new site fastest through [Search Console](https://search.google.com/search-console): add the address as a URL prefix, put the `google-site-verification` tag it gives into the head of `index.html`, deploy, and send it `sitemap.xml`. Links from the GitHub, LinkedIn and LeetCode profiles to the site help more than anything on the page.
+The `findable` plugin in `vite.config.js` writes the canonical address, the share picture (`public/share.jpg`), the facts about the person as structured data, `robots.txt` and `sitemap.xml`. It reads the address of the site from the variable `URL`, which Netlify sets for every build. Google learns about a new site fastest through [Search Console](https://search.google.com/search-console): `public/googlef9ba1262d71303e7.html` proves to it whose site this is and has to stay. Send it `sitemap.xml` once. Links from the GitHub, LinkedIn and LeetCode profiles to the site help more than anything on the page.
 
 ## Where the notes arrive
 
