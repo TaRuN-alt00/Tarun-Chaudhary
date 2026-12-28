@@ -74,7 +74,10 @@ function findable() {
     sameAs: ['https://github.com/TaRuN-alt00', 'https://linkedin.com/in/tarun-chaudhary-486208382', 'https://leetcode.com/u/TITANICX'],
     ...(site && { url: `${site}/`, image: `${site}/textures/tarun.webp` }),
   };
-  const facts = { '@context': 'https://schema.org', '@type': 'ProfilePage', dateModified: today, mainEntity: person };
+  const page = { '@type': 'ProfilePage', dateModified: today, mainEntity: person };
+  // The name Google shows above the link, in place of the bare address.
+  const name = { '@type': 'WebSite', name: 'Tarun Chaudhary', alternateName: 'Tarun Chaudhary NITJ', url: `${site}/` };
+  const facts = { '@context': 'https://schema.org', '@graph': site ? [name, page] : [page] };
   return {
     name: 'findable',
     transformIndexHtml: {
@@ -93,8 +96,8 @@ function findable() {
           );
         }
         // The description for the preview on claude.ai has no use on the live site.
-        const page = site ? html.replace(/<meta name="claude:search"[^>]*>\n/, '') : html;
-        return page.replace('<!--findable-->', lines.join('\n'));
+        const live = site ? html.replace(/<meta name="claude:search"[^>]*>\n/, '') : html;
+        return live.replace('<!--findable-->', lines.join('\n'));
       },
     },
     generateBundle() {
