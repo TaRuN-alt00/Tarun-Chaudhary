@@ -311,15 +311,17 @@ if (!calm) {
 if (!calm) {
   const evidence = $('.evidence');
   evidence.classList.add('is-live');
+  const open = new Set();
   const wall = createWall(evidence, {
     onChange({ panels, intro, ending, next, count, narrow: sheet }) {
       if (next >= 0) sound.cue('pluck', next);
       const base = sheet ? { yPercent: 0 } : { yPercent: -50 };
       panels.forEach((panel, i) => {
         if (i === next) {
+          open.add(panel);
           gsap.killTweensOf(panel);
           gsap.fromTo(panel, { ...base, autoAlpha: 0, x: sheet ? 0 : 90, y: sheet ? 70 : 0, rotation: sheet ? 1.5 : 5 }, { autoAlpha: 1, x: 0, y: 0, rotation: sheet ? 0 : 0.8, duration: 0.65, ease: 'power3.out', overwrite: true });
-        } else {
+        } else if (open.delete(panel)) {
           gsap.to(panel, { autoAlpha: 0, x: sheet ? 0 : 50, y: sheet ? 40 : 0, duration: 0.28, ease: 'power2.in', overwrite: true });
         }
       });

@@ -168,26 +168,34 @@ html:not(.js) .portrait .before, .calm .portrait .before { display: none; }
 .evidence:not(.is-live) { padding-top: 110px; }
 
 .is-live.evidence { height: 850vh; }
-.is-live .wall { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 540px; overflow: hidden; contain: strict; }
-.is-live .world { position: absolute; left: 0; top: 0; width: 4800px; height: 3046px; transform-origin: 0 0; will-change: transform; background: #1c1814; }
-.is-live .world.is-loaded { background: url('/textures/wall.webp') 0 0 / 100% 100%; }
+/* Clipped and not just hidden: a tap on something at its edge would scroll the board inside its frame. */
+.is-live .wall { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 540px; overflow: hidden; overflow: clip; contain: strict; }
+.is-live .world { --k: 1; position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.board-wall { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; background: #1c1814; }
+/* The camera looks past two sides of the board, so there it runs out into the dark instead of ending in a line. */
+.is-loaded .board-wall { background: linear-gradient(to left, var(--ink), #0b0a09b8 3%, #0b0a0957 7%, #0b0a0900 13%), linear-gradient(to top, var(--ink), #0b0a09b8 3%, #0b0a0957 7%, #0b0a0900 13%), url('/textures/wall.webp') 0 0 / 100% 100%; }
 .is-live .strings { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-.is-live .torch { display: block; position: absolute; left: -100vmax; top: -100vmax; width: 200vmax; height: 200vmax; margin: 0; pointer-events: none; will-change: transform; background: radial-gradient(circle closest-side, #0000 14%, #060505a6 38%, #060505e8 62%, #060505f2 100%); }
-.pin-photo { position: absolute; width: 940px; padding: 20px 20px 72px; margin: -330px 0 0 -470px; background: #d9cfb9; box-shadow: 0 30px 60px #000c, 0 4px 8px #000a; }
-.pin-photo img { width: 900px; height: 562px; object-fit: cover; object-position: top; filter: grayscale(1) contrast(1.15) brightness(.62) sepia(.2); transition: filter .7s; background: #1a1713; }
+.is-live .torch { display: block; position: absolute; left: -256px; top: -256px; width: 512px; height: 512px; margin: 0; pointer-events: none; will-change: transform; background: radial-gradient(circle closest-side, #0000 14%, #060505a6 38%, #060505e8 62%, #060505f2 100%); }
+/* Everything on the board is measured in its own units, and --k says how many pixels one of them is. */
+.pin-photo, .pin-him { position: absolute; will-change: transform; background: #d9cfb9; }
+.pin-photo { width: calc(940px * var(--k)); padding: calc(20px * var(--k)) calc(20px * var(--k)) calc(72px * var(--k)); margin: calc(-330px * var(--k)) 0 0 calc(-470px * var(--k)); box-shadow: 0 calc(30px * var(--k)) calc(60px * var(--k)) #000c, 0 calc(4px * var(--k)) calc(8px * var(--k)) #000a; }
+.pin-photo :is(img, video) { width: calc(900px * var(--k)); height: calc(562px * var(--k)); object-fit: cover; }
+.pin-photo img { object-position: top; filter: grayscale(1) contrast(1.15) brightness(.62) sepia(.2); transition: filter .7s; will-change: filter; background: #1a1713; }
 .pin-photo.is-lit img { filter: none; }
-.pin-photo video { position: absolute; left: 20px; top: 20px; width: 900px; height: 562px; object-fit: cover; opacity: 0; transition: opacity .5s; }
+.pin-photo video { position: absolute; left: calc(20px * var(--k)); top: calc(20px * var(--k)); opacity: 0; transition: opacity .5s; }
 .pin-photo video.is-playing { opacity: 1; }
-.pin-photo b { position: absolute; left: 28px; bottom: 10px; font: 400 58px/1 var(--hand); color: #1d150c; }
-.pin-photo::after, .pin-him::after { content: ''; position: absolute; left: 50%; top: -14px; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #ff8a90, #b3121d 45%, #5d060c 100%); box-shadow: -8px 14px 10px #000a; z-index: 3; }
-.pin-him { position: absolute; width: 640px; padding: 20px 20px 80px; margin: -350px 0 0 -320px; background: #d9cfb9; box-shadow: 0 40px 80px #000d; }
-.pin-him img { width: 600px; height: 600px; }
+.pin-photo b { position: absolute; left: calc(28px * var(--k)); bottom: calc(10px * var(--k)); font: 400 calc(58px * var(--k))/1 var(--hand); color: #1d150c; }
+.pin-photo::after, .pin-him::after { content: ''; position: absolute; left: 50%; top: calc(-14px * var(--k)); width: calc(34px * var(--k)); height: calc(34px * var(--k)); margin-left: calc(-17px * var(--k)); border-radius: 50%; background: radial-gradient(circle at 34% 30%, #ff8a90, #b3121d 45%, #5d060c 100%); box-shadow: calc(-8px * var(--k)) calc(14px * var(--k)) calc(10px * var(--k)) #000a; z-index: 3; }
+.pin-him { width: calc(640px * var(--k)); padding: calc(20px * var(--k)) calc(20px * var(--k)) calc(80px * var(--k)); margin: calc(-350px * var(--k)) 0 0 calc(-320px * var(--k)); box-shadow: 0 calc(40px * var(--k)) calc(80px * var(--k)) #000d; }
+.pin-him img { width: calc(600px * var(--k)); height: calc(600px * var(--k)); }
+.thread { position: absolute; visibility: hidden; will-change: transform; }
+.thread svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; will-change: transform; }
+.world:not(.has-threads) .thread { display: none; }
 .is-live .wall-intro { position: absolute; z-index: 3; left: var(--gutter); bottom: 12vh; padding: 0; text-shadow: 0 0 30px #000; }
 .wall-intro p { max-width: 27em; margin-top: 14px; font-size: 19px; }
 .is-live .exhibits { display: block; position: absolute; z-index: 4; inset: 0; padding: 0; max-width: none; pointer-events: none; }
 .is-live .exhibit {
-  position: absolute; right: var(--gutter); top: 50%; width: min(39vw, 540px); padding: clamp(20px, 2.2vw, 34px); visibility: hidden;
-  box-shadow: -10px 24px 60px #000c; pointer-events: auto;
+  position: absolute; right: var(--gutter); top: 50%; width: min(39vw, 540px); padding: clamp(20px, 2.2vw, 34px); visibility: hidden; pointer-events: auto; will-change: transform, opacity;
   clip-path: polygon(0 .8%, 12% 0, 29% .9%, 48% .1%, 66% 1%, 83% .2%, 100% .9%, 99.3% 21%, 100% 44%, 99.2% 68%, 100% 99.3%, 81% 100%, 62% 99.2%, 40% 100%, 21% 99.3%, 0 100%, .7% 73%, 0 48%, .8% 22%);
 }
 .is-live .exhibit > img { display: none; }
@@ -443,6 +451,8 @@ html:not(.js) .portrait .before, .calm .portrait .before { display: none; }
 
   .is-live .exhibit { left: 12px; right: 12px; top: auto; bottom: 66px; width: auto; padding: 18px 18px 14px; font-size: 15px; line-height: 1.36; }
   .is-live .exhibit h3 { font-size: 32px; }
+  /* A smaller light, whose dark still reaches the bottom of the screen */
+  .is-live .torch { background: radial-gradient(circle closest-side, #0000 8.7%, #060505a6 23.6%, #060505e8 38.4%, #060505f2 62%); }
   .is-live .exhibit .role { font-size: 15px; margin: 3px 0 8px; }
   .is-live .exhibit ul { margin: 8px 0; gap: 4px; }
   .is-live .exhibit .stack { padding-top: 7px; font-size: 14px; }
