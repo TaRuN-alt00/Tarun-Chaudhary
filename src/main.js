@@ -7,6 +7,7 @@ import { createWall } from './scenes/wall.js';
 import { createLineup } from './scenes/lineup.js';
 import { createChess } from './scenes/chess.js';
 import { createSound } from './scenes/sound.js';
+import { createEnvelope } from './scenes/envelope.js';
 import { setupLamp } from './scenes/lamp.js';
 import { setupNote } from './note.js';
 
@@ -527,9 +528,15 @@ if (!calm) {
   gsap.from('.sheet', { y: 160, rotation: 9, duration: 1.2, ease: 'power3.out', clearProps: 'transform', scrollTrigger: { trigger: '.sheet', start: 'top 88%', once: true } });
 }
 
-/** The moment the wax lands on the envelope, in milliseconds. It matches the animation in main.css. */
-const SEALED = 1080;
-setupNote($('.sheet'), { onKey: () => sound.cue('key'), onSent: () => { sound.cue('paper'); setTimeout(() => sound.cue('stamp'), calm ? 0 : SEALED); } });
+const sheet = $('.sheet');
+const envelope = createEnvelope(sheet, { still: calm });
+for (const sign of ['focusin', 'pointerenter']) sheet.addEventListener(sign, () => envelope.prepare(), { once: true });
+setupNote(sheet, {
+  onKey: () => sound.cue('key'),
+  onSend: () => envelope.lay(),
+  onSent: (letter) => envelope.seal(letter, (name) => sound.cue(name)),
+  onAgain: () => envelope.reset(),
+});
 
 setupLamp({
   onSolved() {

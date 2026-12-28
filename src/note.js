@@ -3,7 +3,7 @@
  * is asked for.
  * On the deployed site Netlify Forms receives it. On localhost the small inbox in vite.config.js does.
  */
-export function setupNote(form, { onKey, onSent }) {
+export function setupNote(form, { onKey, onSend, onSent, onAgain }) {
   const button = form.querySelector('button[type=submit]');
   const status = form.querySelector('.statement-status');
   const text = form.querySelector('textarea');
@@ -25,6 +25,7 @@ export function setupNote(form, { onKey, onSent }) {
 
   again.addEventListener('click', () => {
     form.classList.remove('is-sent');
+    onAgain?.();
     status.textContent = '';
     text.focus({ preventScroll: true });
   });
@@ -41,6 +42,7 @@ export function setupNote(form, { onKey, onSent }) {
     button.setAttribute('aria-disabled', 'true');
     button.textContent = 'Listening at the door';
     status.textContent = '';
+    const laid = onSend?.();
     try {
       const response = await fetch('/', {
         method: 'POST',
@@ -49,12 +51,14 @@ export function setupNote(form, { onKey, onSent }) {
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) throw new Error(`The note was refused with ${response.status}`);
+      await laid;
       const name = signed.value.trim();
+      const letter = { note: text.value, name };
       form.reset();
       form.classList.add('is-sent');
       status.textContent = name ? `He has it now, ${name}. He knows you were here.` : 'He has it now. You were never here.';
       again.focus({ preventScroll: true });
-      onSent?.();
+      onSent?.(letter);
     } catch {
       status.textContent = 'It did not go through. Your words are still here, so try once more.';
     }

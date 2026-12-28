@@ -61,6 +61,7 @@ All text is in `index.html`.
 | `src/scenes/lineup.js` | The five identities and the light that moves over them |
 | `src/scenes/sound.js` | The music and every effect. On until the visitor turns them off, and that choice is remembered |
 | `src/note.js` | The note form |
+| `src/scenes/envelope.js` | The sent note folds, goes into the envelope and is sealed there |
 | `src/scenes/lamp.js` | The UV lamp and fingerprints |
 
 The watch and the five scenes are 3D models made for this page. They were photographed once per lamp, and the shaders mix those photographs, which is why the light really moves over them.
@@ -71,7 +72,7 @@ The watch and the five scenes are 3D models made for this page. They were photog
 - **The chess set and the great door** are scans from [Poly Haven](https://polyhaven.com/license) (`chess_set`, `large_castle_door`), CC0.
 - **The man on the front page** (`public/figure`) is Tarun's own photo, cut out and printed in black and white. The hat was modelled for this page.
 - **The drone** in the line-up was modelled for this page.
-- **The envelope** (`public/textures/envelope.webp` and `seal.webp`) comes from a picture Tarun supplied.
+- **The envelope** (`public/envelope`) comes from a picture Tarun supplied. It was taken apart into its inside, flap, front, string and wax, so that a note can really go into it. The brass stamp was modelled for this page.
 
 ## Speed
 
