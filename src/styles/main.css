@@ -532,3 +532,32 @@ html:not(.js) .portrait .before, .calm .portrait .before { display: none; }
   .hero-copy { bottom: 20px; }
   .hero-lede { font-size: 15px; margin: 10px 0 14px; max-width: 19em; }
 }
+
+/* A phone on its side: the report hangs beside the photograph, and everything stays within the little height there is. */
+@media (orientation: landscape) and (max-height: 539px) {
+  .is-live .wall { min-height: 270px; }
+  .is-live .exhibit { left: auto; right: 12px; top: 50%; bottom: auto; width: 54%; padding: 16px 20px 12px; font-size: 15px; line-height: 1.36; }
+  .is-live .exhibit h3 { font-size: 30px; }
+  .is-live .exhibit .role { margin: 3px 0 7px; font-size: 15px; }
+  .is-live .exhibit ul { margin: 7px 0; gap: 4px; }
+  .is-live .exhibit .stack { padding-top: 7px; font-size: 14px; }
+  .is-live .exhibit .links { margin-top: 5px; }
+  .is-live .exhibit .action { min-height: 44px; font-size: 16px; }
+  .is-live .scores { margin: 8px 0; }
+  .is-live .scores dd { font-size: 38px; }
+  /* With the bars of the browser there are hardly 330 pixels. The link stays in sight, whatever else has to go. */
+  .is-live .exhibit:is([data-fit='6'], [data-fit='7'], [data-fit='8']) { padding: 11px 18px 7px; font-size: 13.5px; line-height: 1.3; }
+  .is-live .exhibit:is([data-fit='6'], [data-fit='7'], [data-fit='8']) h3 { font-size: 26px; }
+  .is-live .exhibit:is([data-fit='6'], [data-fit='7'], [data-fit='8']) .role { margin: 1px 0 4px; font-size: 14px; }
+  .is-live .exhibit:is([data-fit='6'], [data-fit='7'], [data-fit='8']) :is(ul, .links) { margin-block: 4px; }
+  .is-live .exhibit:is([data-fit='6'], [data-fit='7'], [data-fit='8']) .stack { display: none; }
+  .is-live .exhibit:is([data-fit='6'], [data-fit='7'], [data-fit='8']) .scores { gap: 2px 12px; margin: 5px 0; }
+  .is-live .exhibit:is([data-fit='6'], [data-fit='7'], [data-fit='8']) .scores dd { font-size: 28px; }
+  .is-live .exhibit:is([data-fit='6'], [data-fit='7'], [data-fit='8']) .scores dt { font-size: 12.5px; }
+  .is-live .exhibit[data-fit='6'] li:nth-child(n+3), .is-live .exhibit[data-fit='7'] li:nth-child(n+2), .is-live .exhibit[data-fit='8'] ul { display: none; }
+  .is-live .torch { background: radial-gradient(circle closest-side, #0000 14%, #060505a6 38%, #060505e8 62%, #060505f2 100%); }
+  .is-live .tags { left: 6px; right: auto; bottom: 2px; width: calc(46% - 24px); padding: 0; justify-content: space-between; }
+  .tags button { min-width: 0; padding: 0 5px; font-size: 13px; }
+  .is-live .wall-intro { bottom: 54px; }
+  .is-live .wall-end { padding: 40px 0 46px; font-size: 44px; }
+}

@@ -50,7 +50,7 @@ gsap.ticker.add((time) => {
 
 function scrollTo(target, options = {}) {
   if (lenis) lenis.scrollTo(target, { duration: 1.5, force: true, ...options });
-  else if (typeof target === 'number') scrollTo(0, target);
+  else if (typeof target === 'number') window.scrollTo(0, target);
   else target.scrollIntoView();
 }
 
@@ -101,11 +101,16 @@ document.addEventListener('click', (event) => {
 });
 
 let lastY = 0;
+/** A phone on its side has no height to spare, so there the menu leaves again by itself. */
+const low = matchMedia('(orientation: landscape) and (max-height: 539px)');
+let leaving;
 addEventListener('scroll', () => {
   const y = scrollY;
   if (Math.abs(y - lastY) < 6) return;
   bar.classList.toggle('is-away', y > lastY && y > innerHeight * 0.5);
   lastY = y;
+  clearTimeout(leaving);
+  if (low.matches) leaving = setTimeout(() => bar.classList.toggle('is-away', scrollY > innerHeight * 0.5), 1600);
 }, { passive: true });
 
 for (const link of $$('.bar-nav a')) {
@@ -329,10 +334,25 @@ if (!calm) {
       gsap.to(ending, { autoAlpha: next === count ? 1 : 0, y: next === count ? 0 : 30, duration: 0.7, overwrite: true });
     },
   });
+  let at = 0;
   const trigger = ScrollTrigger.create({
     trigger: evidence, start: 'top top', end: 'bottom bottom',
-    onUpdate: ({ progress }) => wall.setProgress(progress),
-    onRefresh: ({ progress }) => { wall.resize(); wall.setProgress(progress); },
+    onUpdate: ({ progress }) => { at = progress; wall.setProgress(progress); },
+    onRefresh: ({ progress }) => { at = progress; wall.resize(); wall.setProgress(progress); },
+  });
+  // Turning a phone changes every height on the page. Whoever does it in here stays with the same project. The browser
+  // moves the page before it is measured again, so the place has to be noted down at once.
+  const landscape = matchMedia('(orientation: landscape)');
+  let lies = landscape.matches;
+  let stood = 0;
+  addEventListener('resize', () => {
+    if (landscape.matches === lies) return;
+    lies = landscape.matches;
+    stood ||= at < 1 ? at : 0;
+  });
+  ScrollTrigger.addEventListener('refresh', () => {
+    if (stood) scrollTo(trigger.start + (trigger.end - trigger.start) * stood, { immediate: true });
+    stood = 0;
   });
   wall.goTo = (p) => scrollTo(trigger.start + (trigger.end - trigger.start) * p, { duration: 1.8 });
   scenes.add(wall);

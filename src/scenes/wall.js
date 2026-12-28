@@ -197,19 +197,26 @@ export function createWall(section, { onChange }) {
   let width = 0;
   let height = 0;
   let dpr = 1;
+  let layout = ''; // 'below': the report lies under the photograph; 'low': beside it on a phone on its side; 'beside'
   let narrow = false;
+  let light = false; // a phone, either way up
   let k = 1; // pixels for one unit of the board
 
   function resize() {
     width = wall.clientWidth;
     height = wall.clientHeight;
-    narrow = window.matchMedia('(max-width: 860px)').matches;
+    const before = layout;
+    const small = window.matchMedia('(max-width: 860px)').matches;
+    layout = window.matchMedia('(orientation: landscape) and (max-height: 539px)').matches ? 'low' : small ? 'below' : 'beside';
+    narrow = layout === 'below';
+    light = small || layout === 'low';
+    if (before !== layout) active = null; // the report that is open has to be put in its new place
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     // A phone does without the canvas, see hangThreads().
-    canvas.width = narrow ? 0 : Math.round(width * dpr);
-    canvas.height = narrow ? 0 : Math.round(height * dpr);
-    if (narrow && !threads) hangThreads();
-    world.classList.toggle('has-threads', narrow);
+    canvas.width = light ? 0 : Math.round(width * dpr);
+    canvas.height = light ? 0 : Math.round(height * dpr);
+    if (light && !threads) hangThreads();
+    world.classList.toggle('has-threads', light);
     threads?.forEach((thread) => { thread.shown = -1; });
     k = Math.min(1, close(0).s * (1 + PUSH));
     world.style.setProperty('--k', k.toFixed(4));
@@ -223,11 +230,11 @@ export function createWall(section, { onChange }) {
 
   /** Tighten a report step by step until it fits the space the screen leaves for it. */
   function fit() {
-    const room = narrow ? height * 0.745 - TAGS : height - TAGS - 40;
+    const room = { below: height * 0.745 - TAGS, low: height - 16, beside: height - TAGS - 40 }[layout];
     for (const panel of panels) {
       let level = 0;
       panel.dataset.fit = level;
-      while (panel.offsetHeight > room && level < 5) {
+      while (panel.offsetHeight > room && level < (layout === 'low' ? 8 : 5)) {
         level += 1;
         panel.dataset.fit = level;
       }
@@ -235,8 +242,11 @@ export function createWall(section, { onChange }) {
   }
 
   function close(i) {
+    const place = { x: stops[i].x, y: stops[i].y, r: stops[i].r * 0.6 };
+    // The photograph has the left side to itself, above the names.
+    if (layout === 'low') return { ...place, s: Math.min((width * 0.42) / 980, (height - 74) / 690), fx: 0.22, fy: 0.5 - 20 / height };
     const s = narrow ? Math.min((width * 0.88) / 980, (height * 0.27) / 690) : Math.min((width * 0.5) / 980, (height * 0.76) / 690, 1);
-    return { x: stops[i].x, y: stops[i].y, s, r: stops[i].r * 0.6, fx: narrow ? 0.5 : 0.31, fy: narrow ? 0.18 : 0.48 };
+    return { ...place, s, fx: narrow ? 0.5 : 0.31, fy: narrow ? 0.18 : 0.48 };
   }
   function wide(zoom) {
     const s = Math.max(width / WORLD.w, height / WORLD.h) * zoom;
@@ -416,7 +426,7 @@ export function createWall(section, { onChange }) {
       pointer.y = lerp(pointer.y || goalY, goalY, ease);
       torch.style.transform = `translate3d(${pointer.x}px,${pointer.y}px,0) scale(${((1 + finale * (narrow ? 0.8 : 0.5)) * 2 * Math.max(width, height)) / TORCH})`;
 
-      (narrow ? moveThreads : drawStrings)(cam, delta);
+      (light ? moveThreads : drawStrings)(cam, delta);
       lastCam = cam;
 
       let next = -1;
