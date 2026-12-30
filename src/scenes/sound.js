@@ -103,9 +103,14 @@ export function createSound() {
     return { source, fade: level.gain };
   }
 
+  let first;
+  function fetchPrelude() {
+    first ??= fetchTrack({ headers: { Range: `bytes=0-${PRELUDE - 1}` } });
+    return first;
+  }
   /** Plays the first seconds. Returns how to leave them, or nothing when they cannot be had on their own. */
   async function playPrelude() {
-    const { status, track } = await fetchTrack({ headers: { Range: `bytes=0-${PRELUDE - 1}` } });
+    const { status, track } = await fetchPrelude();
     if (status !== 206) return { track };
     const from = edges(track)[0] / track.sampleRate + JOIN;
     const length = track.duration - from;
@@ -247,6 +252,11 @@ export function createSound() {
         fade(VOLUME, 0.3);
       }
       return true;
+    },
+    /** Has the first seconds ready for somebody who is about to be asked for a tap. */
+    prepare() {
+      if (!context) start();
+      fetchPrelude().catch(() => {});
     },
     stop() {
       on = false;

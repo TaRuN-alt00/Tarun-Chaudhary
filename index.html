@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tarun Chaudhary | Developer, NIT Jalandhar (NITJ)</title>
+<title>Tarun Chaudhary | ICE, NITJ</title>
 <meta name="claude:search" content="Personal portfolio site of a developer, staged as an unsolved detective case. It opens with a fast cut of real footage, then the man himself as a paper cut-out under a watching eye, a burned photograph, an evidence wall of projects joined by red string, a pocket watch that turns through a timeline, a chess game for the tools and five identities. Black, bone paper and blood red. Also: developer portfolio, case file, evidence board.">
-<meta name="description" content="Portfolio of Tarun Chaudhary, developer and second-year B.Tech student at NIT Jalandhar (NITJ). Five projects, one suspect, case still open.">
+<meta name="description" content="Tarun Chaudhary, second-year B.Tech student in Instrumentation and Control Engineering (ICE) at NIT Jalandhar (NITJ). Portfolio: five projects, one suspect, case still open.">
 <meta property="og:title" content="Who is Tarun Chaudhary?">
-<meta property="og:description" content="Developer at NIT Jalandhar. Five projects, one suspect, case still open.">
+<meta property="og:description" content="ICE, NIT Jalandhar (NITJ). Five projects, one suspect, case still open.">
 <meta property="og:type" content="profile">
 <meta property="og:site_name" content="Tarun Chaudhary">
 <meta name="author" content="Tarun Chaudhary">
@@ -45,6 +45,11 @@ html { background: #0b0a09; }
 .opening.is-rolling b { -webkit-mask: none; mask: none; color: #e2d9c6; text-shadow: 0 0 .12em #0b0a0966; animation: hush 1ms .57s both; }
 .opening.is-rolling span + span { animation: speak 1ms var(--at) both; }
 .opening.is-rolling p { display: none; }
+/* Where the browser keeps a page silent until it is tapped, the question waits for that tap. */
+.opening button { display: none; }
+.opening.is-asking { cursor: pointer; }
+.opening.is-asking button { display: inline-flex; position: absolute; left: 50%; top: min(50% + min(27vw, 62vh) * .45 + 6vh, 100% - 84px); translate: -50% 0; animation: speak .5s both; }
+.opening.is-asking p + p { display: none; }
 /* The black the film ends in opens as a hole over his eye. */
 .opening.is-over { pointer-events: none; -webkit-mask: radial-gradient(circle at var(--x) var(--y), #0000 var(--hole), #000 calc(var(--hole) + 3px)); mask: radial-gradient(circle at var(--x) var(--y), #0000 var(--hole), #000 calc(var(--hole) + 3px)); }
 .opening.is-over :is(b, p) { display: none; }
@@ -61,6 +66,7 @@ html { background: #0b0a09; }
   <b aria-hidden="true"><span>Who</span><span style="--at: .12s">is</span><span style="--at: .24s">he?</span></b>
   <p>Opening the file</p>
   <p aria-hidden="true">0%</p>
+  <button class="action" type="button">Open the case</button>
 </div>
 <script>
 // It runs from here and needs nothing else, so the page opens even when the rest of the code is still on its way.
@@ -71,6 +77,9 @@ window.opening = ((root, screen) => {
   const LEAST = 1500;
   const FILM = 3500;
   const HOLE = 340;
+  /** How long the film waits for listen.js to say whether there will be sound. */
+  const ANSWER = 2500;
+  const note = screen.querySelector('p');
   const count = screen.querySelector('p + p');
   const film = screen.querySelector('video');
   const { downlink = 10, effectiveType = '4g', saveData } = navigator.connection ?? {};
@@ -82,6 +91,27 @@ window.opening = ((root, screen) => {
   const rolling = new Promise((resolve) => { begun = resolve; });
   let settle;
   const fetched = new Promise((resolve) => { settle = resolve; });
+
+  /** 'shut' until listen.js has spoken, 'asking' while the button waits for a tap, and then 'open' */
+  let door = 'shut';
+  let entered = -Infinity;
+  let proceed = () => {};
+  let welcome;
+  function enter() {
+    if (door === 'open') return;
+    if (door === 'asking') {
+      entered = performance.now();
+      screen.classList.remove('is-asking');
+      setAside(false);
+    }
+    door = 'open';
+    proceed();
+    welcome?.();
+  }
+  /** Keeps the keyboard out of the page below. */
+  function setAside(value) {
+    for (const part of document.body.children) if (part !== screen) part.inert = value;
+  }
 
   /** The whole film is fetched before it starts, so it never stops half way. */
   async function fetchFilm(signal, onProgress) {
@@ -107,10 +137,14 @@ window.opening = ((root, screen) => {
       const { signal } = stop;
       const start = performance.now();
       let done = 0;
+      let missing = false;
+      let seen = start;
       const tick = setInterval(() => {
         const now = performance.now();
         // In a tab nobody is looking at it waits, and it starts for those who come.
-        if (document.hidden) until = now + PATIENCE;
+        if (document.hidden) seen = now;
+        if (door === 'shut' && now - seen > ANSWER) enter();
+        if (document.hidden || door === 'asking') until = missing ? now : now + PATIENCE;
         if (!screen.classList.contains('is-rolling')) {
           count.textContent = `${Math.round(done * 100)}%`;
           if (now - start > LEAST) begun();
@@ -131,10 +165,11 @@ window.opening = ((root, screen) => {
       }
       function giveUp() {
         settle();
+        missing = true;
         until = Math.max(performance.now(), Math.min(until, start + LEAST));
       }
       function roll() {
-        if (signal.aborted || document.hidden || film.readyState < 3) return;
+        if (signal.aborted || document.hidden || door !== 'open' || film.readyState < 3) return;
         film.play().then(() => {
           if (signal.aborted) return;
           until = performance.now() + FILM + 800;
@@ -144,7 +179,15 @@ window.opening = ((root, screen) => {
         }, giveUp);
       }
 
-      for (const kind of ['click', 'keydown', 'wheel', 'touchmove']) addEventListener(kind, end, { signal, passive: true });
+      /** The first tap opens the case, and the next one ends the film. */
+      function act({ type, key }) {
+        if (door === 'asking') {
+          if (type === 'click' || key === 'Enter' || key === ' ') enter();
+        } else if (door === 'open' && performance.now() - entered > 600) end();
+      }
+
+      proceed = roll;
+      for (const kind of ['click', 'keydown', 'wheel', 'touchmove']) addEventListener(kind, act, { signal, passive: true });
       film.addEventListener('ended', end, { signal });
       film.addEventListener('error', giveUp, { signal });
       film.addEventListener('canplaythrough', roll, { signal, once: true });
@@ -188,6 +231,22 @@ window.opening = ((root, screen) => {
     rolling,
     /** Called right below the style sheet: from there on the page has its looks. */
     styled: dress,
+    /** Lets the film start. */
+    enter,
+    /** Asks for a tap before the film starts. Settles when it has come. */
+    async ask() {
+      if (door !== 'shut' || opening.over) return;
+      door = 'asking';
+      const tapped = new Promise((resolve) => { welcome = resolve; });
+      const letters = styled.then(() => document.fonts.load('18px "Special Elite"', 'Open the case')).catch(() => {});
+      await Promise.race([letters, new Promise((resolve) => { setTimeout(resolve, 900); })]);
+      if (door === 'asking') {
+        note.textContent = 'Best with the sound on';
+        screen.classList.add('is-asking');
+        setAside(true);
+      }
+      await tapped;
+    },
     /** Returns the place on the screen where the hole opens. */
     target: null,
     /** True once the visitor has seen the page. */
@@ -206,6 +265,7 @@ window.opening = ((root, screen) => {
       open();
     });
   } else {
+    door = 'open';
     begun();
     settle();
   }
@@ -277,7 +337,7 @@ window.opening = ((root, screen) => {
   </figure>
 
   <dl class="facts">
-    <div><dt>Found at</dt><dd><span class="redact">NIT Jalandhar</span> (NITJ), B.Tech in Instrumentation and Control Engineering, second year</dd></div>
+    <div><dt>Found at</dt><dd><span class="redact">NIT Jalandhar</span> (NITJ), B.Tech in Instrumentation and Control Engineering (ICE), second year</dd></div>
     <div><dt>Standing</dt><dd>CGPA <span class="redact">8.04</span></dd></div>
     <div><dt>Home</dt><dd><span class="redact">Alwar, Rajasthan</span></dd></div>
     <div><dt>Occupation</dt><dd><span class="redact">Frontend developer</span></dd></div>
@@ -576,7 +636,7 @@ window.opening = ((root, screen) => {
 </main>
 
 <footer class="foot">
-  <p>Tarun Chaudhary, developer and B.Tech student at NIT Jalandhar (NITJ), from Alwar, Rajasthan</p>
+  <p>Tarun Chaudhary, ICE, NIT Jalandhar (NITJ), from Alwar, Rajasthan</p>
   <p>The eye is drawn live in code. The watch, the drone and the other scenes were modelled for this page. The opening is real footage from Pexels; the chess set and the great door are scans from Poly Haven.</p>
   <p class="foot-links"><button id="replay" type="button" hidden>Play the opening again</button> <a href="#top">Back to the start</a></p>
 </footer>

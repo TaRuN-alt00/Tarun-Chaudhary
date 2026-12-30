@@ -60,9 +60,8 @@ function findable() {
   const person = {
     '@type': 'Person',
     name: 'Tarun Chaudhary',
-    alternateName: ['TaRuN-alt00', 'तरुण चौधरी'],
-    jobTitle: 'Developer',
-    description: 'Developer and second-year B.Tech student in Instrumentation and Control Engineering at NIT Jalandhar (NITJ)',
+    alternateName: ['Tarun Chaudhary ICE NITJ', 'TaRuN-alt00', 'तरुण चौधरी'],
+    description: 'Second-year B.Tech student in Instrumentation and Control Engineering (ICE) at NIT Jalandhar (NITJ)',
     affiliation: {
       '@type': 'CollegeOrUniversity',
       name: 'Dr B R Ambedkar National Institute of Technology Jalandhar',
@@ -76,7 +75,7 @@ function findable() {
   };
   const page = { '@type': 'ProfilePage', dateModified: today, mainEntity: person };
   // The name Google shows above the link, in place of the bare address.
-  const name = { '@type': 'WebSite', name: 'Tarun Chaudhary', alternateName: 'Tarun Chaudhary NITJ', url: `${site}/` };
+  const name = { '@type': 'WebSite', name: 'Tarun Chaudhary', alternateName: ['Tarun Chaudhary ICE NITJ', 'Tarun Chaudhary NITJ'], url: `${site}/` };
   const facts = { '@context': 'https://schema.org', '@graph': site ? [name, page] : [page] };
   return {
     name: 'findable',
